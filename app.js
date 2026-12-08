@@ -71,6 +71,7 @@ function aggregate(data) {
 function inRegion(c) { return state.region === '전체' || c.region === state.region; }
 function totals() {
   const t = { sales: 0, po: 0, ship: 0, late: 0, funnel: 0, funnelAll: 0, ar: 0, overdue: 0, poN: 0, shipN: 0, funnelN: 0, overdueN: 0 };
+  if (!state.agg) return t;
   for (const c of state.agg.values()) {
     if (!inRegion(c)) continue;
     for (const k of ['sales', 'po', 'ship', 'late', 'funnel', 'funnelAll', 'ar', 'overdue']) t[k] += c[k];
@@ -196,6 +197,7 @@ function buildBars() {
   for (const m of G.bars) { G.scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
   G.bars = [];
   let max = 0; const list = [];
+  if (!state.agg) return;
   for (const c of state.agg.values()) { const info = COUNTRY.get(c.name); if (!info || !inRegion(c)) continue; const v = metricOf(c); if (v > 0) { list.push([c, info, v]); max = Math.max(max, v); } else if (flagged(c)) list.push([c, info, 0]); }
   for (const [c, info, v] of list) {
     const h = v > 0 ? 0.03 + 0.32 * Math.sqrt(v / max) : 0.02;
@@ -258,6 +260,7 @@ function pick(e) {
   if (n) return n;
   // 지도에 면이 없는 작은 나라(싱가포르 등): 가장 가까운 점
   let best = null, bd = 2.5;
+  if (!state.agg) return null;
   for (const c of state.agg.values()) { const i = COUNTRY.get(c.name); if (!i || POLY.has(c.name)) continue; const d = Math.hypot(i.lon - lon, i.lat - lat); if (d < bd) { bd = d; best = c.name; } }
   return best;
 }
