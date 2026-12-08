@@ -151,17 +151,24 @@ const toVec = (lon, lat, r = 1) => {
 };
 const POLY = new Map();
 for (const [name, hole, p] of (window.WORLD || [])) {
-  const pts = p.split(';').map(s => s.split(',').map(Number));
-  let x0 = 180, x1 = -180, y0 = 90, y1 = -90;
+  let pts = p.split(';').map(s => s.split(',').map(Number));
+  // 날짜변경선(180°)을 넘는 윤곽(러시아 동쪽 끝, 피지): 경도가 +180 → -180으로 뛰면 지도를 가로지르는 줄이 그려진다.
+  // 경도를 이어지게 펴고(예: 190°), 지도 밖으로 나간 부분은 ±360° 옮긴 사본으로 반대편에 그린다.
+  // 남극처럼 극을 한 바퀴 도는 윤곽은 펴면 닫히지 않으므로 그대로 둔다.
+  const un = pts.map(q => q.slice());
+  for (let i = 1; i < un.length; i++) { while (un[i][0] - un[i - 1][0] > 180) un[i][0] -= 360; while (un[i][0] - un[i - 1][0] < -180) un[i][0] += 360; }
+  if (Math.abs(un[un.length - 1][0] - un[0][0]) < 180) pts = un;
+  let x0 = Infinity, x1 = -Infinity, y0 = 90, y1 = -90;
   for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const offs = [0]; if (x1 > 180) offs.push(-360); if (x0 < -180) offs.push(360);
   if (!POLY.has(name)) POLY.set(name, []);
-  POLY.get(name).push({ hole: !!hole, pts, box: [x0, y0, x1, y1] });
+  POLY.get(name).push({ hole: !!hole, pts, box: [x0, y0, x1, y1], offs });
 }
 function pip(pts, x, y) { let inside = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) inside = !inside; } return inside; }
 function countryAt(lon, lat) {
   for (const [name, rings] of POLY) {
     let hit = false;
-    for (const r of rings) { const b = r.box; if (lon < b[0] || lon > b[2] || lat < b[1] || lat > b[3]) continue; if (pip(r.pts, lon, lat)) hit = r.hole ? false : true; }
+    for (const r of rings) for (const o of r.offs) { const L = lon - o, b = r.box; if (L < b[0] || L > b[2] || lat < b[1] || lat > b[3]) continue; if (pip(r.pts, L, lat)) hit = r.hole ? false : true; }
     if (hit) return name;
   }
   return null;
@@ -184,7 +191,7 @@ function drawTexture() {
     if (v > 0) { const a = 0.35 + 0.65 * t; fill = `rgba(56,189,248,${a.toFixed(3)})`; }
     else fill = dim ? '#0f141c' : (c ? '#1f2a38' : '#161d28');
     x.beginPath();
-    for (const r of rings) { r.pts.forEach((p, i) => { const [px, py] = proj(p); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.closePath(); }
+    for (const r of rings) for (const o of r.offs) { r.pts.forEach((p, i) => { const [px, py] = proj([p[0] + o, p[1]]); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.closePath(); }
     x.fillStyle = fill; x.fill('evenodd');
     x.lineWidth = name === state.selected ? 5 : 1.4;
     x.strokeStyle = name === state.selected ? '#ffffff' : 'rgba(255,255,255,0.10)';
