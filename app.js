@@ -314,7 +314,7 @@ function pick(e) {
 }
 function showTip(name, e) {
   const tip = $('#tip');
-  if (!name || !e) { tip.hidden = true; return; }
+  if (!name || !e || !state.agg) { tip.hidden = true; return; }
   const c = state.agg.get(name); const m = METRICS.find(x => x.id === state.metric);
   tip.innerHTML = `<b>${esc(name)}</b>${c ? esc(m.label) + ' ' + usd(metricOf(c)) + (flagged(c) ? '<br><span style="color:var(--status-danger-text)">선적 지연·연체 있음</span>' : '') : '<span>등록된 영업 데이터 없음</span>'}`;
   const r = $('.stage').getBoundingClientRect();
