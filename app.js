@@ -1,5 +1,5 @@
 /* MEDIVIS 영업 현황 - 3D 지구본
-   데이터: 공유 엑셀의 표 tblPO / tblFunnel / tblAR (머리글 + 값, 날짜는 엑셀 일련번호).
+   데이터: 공유 엑셀의 표 tblPO(받을 돈 잔액 포함) / tblFunnel (머리글 + 값, 날짜는 엑셀 일련번호).
    sample 모드는 data/sample.js, graph 모드는 Microsoft Graph로 같은 표를 읽는다. */
 (() => {
 'use strict';
@@ -54,17 +54,13 @@ function aggregate(data) {
     else { c.po += amt; c.poRows.push(r); }
     if (r['구분'] === '1달 내 선적') c.ship += amt;
     if (r['구분'] === '선적 지연') c.late += 1;
+    const bal = num(r['잔액(USD)']);
+    if (bal) { c.ar += bal; if (num(r['연체 일수']) > 0) c.overdue += bal; c.arRows.push(r); }
   }
   for (const r of rowsOf(data.tblFunnel)) {
     if (!r['국가']) continue;
     const c = get(r['국가']); const amt = num(r['예상 금액(USD)']); const p = num(r['확률']);
     c.funnelAll += amt; if (p >= 0.8) c.funnel += amt; c.funnelRows.push(r);
-  }
-  for (const r of rowsOf(data.tblAR)) {
-    if (!r['국가']) continue;
-    const c = get(r['국가']); const bal = num(r['잔액(USD)']);
-    c.ar += bal; if (num(r['연체 일수']) > 0) c.overdue += bal;
-    if (bal) c.arRows.push(r);
   }
   return by;
 }
@@ -133,7 +129,7 @@ const Graph = {
       if (!this.item) throw last || new Error('공유 엑셀 주소(config.js graph.shareUrl)가 비어 있습니다');
     }
     const out = {};
-    for (const t of ['tblPO', 'tblFunnel', 'tblAR']) out[t] = (await this.get(this.item + '/workbook/tables/' + t + '/range?$select=values', tok)).values;
+    for (const t of ['tblPO', 'tblFunnel']) out[t] = (await this.get(this.item + '/workbook/tables/' + t + '/range?$select=values', tok)).values;
     $('#signout').hidden = false;
     return { data: out, label: '공유 엑셀 (' + (this.account.username || '') + ')', warn: false };
   },
@@ -366,7 +362,7 @@ function renderPanel() {
       </div>
       <section class="sec"><h3>선적 전 PO (선적 예정일 순)</h3>${itemsPO(po)}</section>
       <section class="sec"><h3>Funnel</h3>${c.funnelRows.length ? '<ul class="items">' + c.funnelRows.map(r => `<li><span class="t">${esc(r['대리점'])} · ${esc(r['품목'])}</span><span class="a">${usd(num(r['예상 금액(USD)']))}</span><span class="d">확률 ${Math.round(num(r['확률']) * 100)}% · 예상 PO ${ymd(serialToDate(r['예상 PO 월'])).slice(0, 7) || '미정'}${r['단계'] ? ' · ' + esc(r['단계']) : ''}</span></li>`).join('') + '</ul>' : '<p class="empty">없음</p>'}</section>
-      <section class="sec"><h3>채권</h3>${c.arRows.length ? '<ul class="items">' + c.arRows.map(r => `<li><span class="t">${esc(r['인보이스 번호'])} · ${esc(r['대리점'])}${num(r['연체 일수']) > 0 ? `<span class="pill late">${num(r['연체 일수'])}일 연체</span>` : ''}</span><span class="a">${usd(num(r['잔액(USD)']))}</span><span class="d">청구 ${usd(num(r['청구 금액(USD)']))} · 입금 기한 ${ymd(serialToDate(r['입금 기한'])) || '미정'}</span></li>`).join('') + '</ul>' : '<p class="empty">없음</p>'}</section>`;
+      <section class="sec"><h3>채권</h3>${c.arRows.length ? '<ul class="items">' + c.arRows.map(r => `<li><span class="t">${esc(r['PO 번호'])}${r['대리점'] ? ' · ' + esc(r['대리점']) : ''}${num(r['연체 일수']) > 0 ? `<span class="pill late">${num(r['연체 일수'])}일 연체</span>` : ''}</span><span class="a">${usd(num(r['잔액(USD)']))}</span><span class="d">${esc(r['품목'])} · 입금 기한 ${ymd(serialToDate(r['입금 기한'])) || '미정'}</span></li>`).join('') + '</ul>' : '<p class="empty">없음</p>'}</section>`;
     return;
   }
   const list = [...state.agg.values()].filter(c => inRegion(c) && (metricOf(c) > 0 || flagged(c))).sort((a, b) => metricOf(b) - metricOf(a));
