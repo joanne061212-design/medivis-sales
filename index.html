@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>MEDIVIS 영업 현황 · 3D 지구본</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#panel">국가 목록으로 건너뛰기</a>
+<header class="top">
+  <div class="brand">
+    <h1>MEDIVIS 영업 현황</h1>
+    <p class="meta"><span id="asof">불러오는 중…</span> · 단위 USD · <span id="source" class="badge"></span></p>
+  </div>
+  <div class="actions">
+    <a id="excel" class="btn ghost" href="#" target="_blank" rel="noopener" hidden>엑셀에서 입력 ↗</a>
+    <button id="refresh" class="btn ghost" type="button">새로고침</button>
+    <button id="signout" class="btn ghost" type="button" hidden>로그아웃</button>
+  </div>
+</header>
+
+<nav class="kpis" aria-label="지표 선택" id="kpis"></nav>
+
+<div class="regions" role="group" aria-label="권역" id="regions"></div>
+
+<main class="stage">
+  <div id="globe" class="globe" role="img" aria-label="국가별 영업 금액을 표시한 3D 지구본. 아래 국가 목록에서 같은 내용을 볼 수 있습니다."></div>
+  <div id="labels" class="labels" aria-hidden="true"></div>
+  <div id="tip" class="tip" role="tooltip" hidden></div>
+  <div class="legend" id="legend" aria-hidden="true"></div>
+  <p class="hint" aria-hidden="true">끌어서 돌리기 · 휠로 확대 · 나라를 누르면 상세</p>
+  <aside id="panel" class="panel" tabindex="-1" aria-live="polite"></aside>
+</main>
+
+<div id="gate" class="gate" hidden>
+  <div class="gate-card">
+    <h2>회사 계정으로 로그인</h2>
+    <p>MEDIVIS Microsoft 365 계정으로 로그인하면 공유 엑셀의 최신 숫자를 불러옵니다.</p>
+    <button id="signin" class="btn primary" type="button">Microsoft로 로그인</button>
+    <p id="gate-err" class="err" role="alert"></p>
+  </div>
+</div>
+
+<script src="config.js?v=3"></script>
+<script src="data/world.js"></script>
+<script src="data/countries.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="app.js?v=3"></script>
+</body>
+</html>

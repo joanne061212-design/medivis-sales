@@ -1,0 +1,135 @@
+/*
+ * Default Design System — tokens (v1.0, 2026-11-18)
+ * Source: computed styles of https://www.dembrandt.com/ (1440px, dark theme), repeated values only.
+ * Values marked [derived] are not on the source site; they fill a gap (light mode, Korean fallback).
+ * Rules and component specs: DESIGN-SYSTEM.md (same folder).
+ */
+
+:root {
+  /* ---------- Color · dark (source) ---------- */
+  --color-bg:               #06090f;   /* page background */
+  --color-surface:          #0c1016;   /* cards, panels (28 uses) */
+  --color-surface-elevated: #151b24;   /* inputs, raised controls, menus */
+  --color-surface-glass:    rgba(255, 255, 255, 0.05);  /* chips, ghost buttons (16 uses) */
+  --color-overlay:          rgba(0, 0, 0, 0.40);        /* code wells, scrims */
+
+  --color-border:           #202733;   /* every 1px border (58 uses) */
+  --color-border-hover:     #2f3846;
+  --color-border-subtle:    rgba(255, 255, 255, 0.09);  /* chips, badges */
+
+  --color-text:             #ffffff;   /* headings, primary text (106 uses) */
+  --color-text-body:        #e2ecef;   /* long text, ghost-button labels */
+  --color-text-secondary:   #8294a1;   /* body copy, descriptions (122 uses) */
+  --color-text-tertiary:    #828a97;   /* meta, captions */
+  --color-text-soft:        rgba(255, 255, 255, 0.60);  /* de-emphasised UI text */
+  --color-text-chip:        #c0c4cc;
+
+  --color-brand:            #38bdf8;   /* primary CTA fill, brand marks */
+  --color-brand-light:      #7dd3fc;   /* links, brand text on dark */
+  --color-brand-tint:       rgba(56, 189, 248, 0.15);
+  --color-brand-border:     rgba(56, 189, 248, 0.20);
+  --color-on-brand:         #06090f;   /* text on brand fill */
+
+  --color-inverse:          #fefefe;   /* secondary (white) button fill */
+  --color-on-inverse:       #000000;
+
+  /* Status (defined in the source token layer; not visible on the homepage) */
+  --status-success-text:    #34d399;  --status-success-surface: rgba(16, 185, 129, 0.15);  --status-success-solid: #059669;
+  --status-warning-text:    #fbbf24;  --status-warning-surface: rgba(245, 158, 11, 0.15);  --status-warning-solid: #d97706;
+  --status-danger-text:     #f87171;  --status-danger-surface:  rgba(239, 68, 68, 0.15);   --status-danger-solid:  #dc2626;
+  --status-neutral-text:    #c0c4cc;  --status-neutral-surface: rgba(255, 255, 255, 0.08); --status-neutral-solid: #4b5563;
+
+  --gradient-card: linear-gradient(90deg, rgba(56, 189, 248, 0.05), rgba(4, 8, 20, 0.40)); /* feature cards (9 uses) */
+
+  /* ---------- Typography ---------- */
+  --font-sans: "Red Hat Display", "Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif; /* KR fallback [derived] */
+  --font-mono: "JetBrains Mono", "D2Coding", ui-monospace, monospace;
+
+  --text-caption:   13px;    /* meta, labels, small buttons      lh 1.5 */
+  --text-body-sm:   15.5px;  /* nav, UI text, buttons            lh 1.5 */
+  --text-body:      18px;    /* paragraphs, card titles          lh 1.625 (prose) / 1.5 (title) */
+  --text-h3:        24px;    /* card group titles, quotes        lh 1.5 */
+  --text-h2:        30px;    /* section titles                   lh 1.5 */
+  --text-h1:        40px;    /* page / section hero              lh 1.1 (hero) / 1.5 (section) */
+  --text-display:   76px;    /* big stat numbers                 lh 1, ls -0.03em */
+  --text-code:      13px;    /* code, terminal                   lh 1.7 */
+
+  --weight-regular: 400;
+  --weight-medium:  500;
+  --weight-semibold:600;
+  --weight-bold:    700;
+
+  /* ---------- Spacing (4px base) ---------- */
+  --space-0-5: 2px;
+  --space-1:   4px;
+  --space-1-5: 6px;
+  --space-2:   8px;
+  --space-3:   12px;
+  --space-4:   16px;
+  --space-5:   20px;
+  --space-6:   24px;
+  --space-8:   32px;
+  --space-10:  40px;
+  --space-12:  48px;
+  --space-16:  64px;
+  --space-24:  96px;
+  --space-32:  128px;
+
+  --section-y:      128px;   /* section padding top/bottom (96px for dense sections) */
+  --container-max:  1280px;
+  --prose-max:      768px;
+
+  /* ---------- Radius ---------- */
+  --radius-sm:   6px;      /* code tags, small chips */
+  --radius-md:   8px;      /* buttons, inputs, inner panels */
+  --radius-lg:   12px;     /* cards, windows */
+  --radius-full: 9999px;   /* pills, badges, dots */
+
+  /* ---------- Border / elevation ---------- */
+  --border-width: 1px;
+  --border:        1px solid var(--color-border);
+  --border-subtle: 1px solid var(--color-border-subtle);
+  --shadow-float:  0 25px 50px -12px rgba(0, 0, 0, 0.40); /* floating layers only (windows, toasts) */
+  --blur-nav:      blur(64px);
+
+  /* ---------- Motion ---------- */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast: 75ms;    /* press */
+  --duration-base: 150ms;   /* hover, color, border */
+}
+
+/* ---------- Color · light [derived] ----------
+ * The source site is dark-only. These keep the same roles and pass WCAG AA on their surfaces.
+ * Brand fill stays #38bdf8 (with dark text); brand TEXT darkens to #0369a1 to stay readable. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --color-bg: #f6f8fa;  --color-surface: #ffffff;  --color-surface-elevated: #eef2f5;
+    --color-surface-glass: rgba(6, 9, 15, 0.04);  --color-overlay: rgba(6, 9, 15, 0.04);
+    --color-border: #dde3ea;  --color-border-hover: #c5cfd9;  --color-border-subtle: rgba(6, 9, 15, 0.08);
+    --color-text: #06090f;  --color-text-body: #1c2430;  --color-text-secondary: #4f5f6b;
+    --color-text-tertiary: #5f6773;  --color-text-soft: rgba(6, 9, 15, 0.60);  --color-text-chip: #4b5563;
+    --color-brand-light: #0369a1;  --color-brand-tint: rgba(56, 189, 248, 0.14);  --color-brand-border: rgba(2, 132, 199, 0.30);
+    --color-inverse: #06090f;  --color-on-inverse: #ffffff;
+    --status-success-text: #047857;  --status-success-surface: #d1fae5;
+    --status-warning-text: #b45309;  --status-warning-surface: #fef3c7;
+    --status-danger-text:  #b91c1c;  --status-danger-surface:  #fee2e2;
+    --status-neutral-text: #4b5563;  --status-neutral-surface: #e5e7eb;
+    --gradient-card: linear-gradient(90deg, rgba(56, 189, 248, 0.08), rgba(255, 255, 255, 0));
+    --shadow-float: 0 25px 50px -12px rgba(6, 9, 15, 0.18);
+  }
+}
+:root[data-theme="light"] {
+  --color-bg: #f6f8fa;  --color-surface: #ffffff;  --color-surface-elevated: #eef2f5;
+  --color-surface-glass: rgba(6, 9, 15, 0.04);  --color-overlay: rgba(6, 9, 15, 0.04);
+  --color-border: #dde3ea;  --color-border-hover: #c5cfd9;  --color-border-subtle: rgba(6, 9, 15, 0.08);
+  --color-text: #06090f;  --color-text-body: #1c2430;  --color-text-secondary: #4f5f6b;
+  --color-text-tertiary: #5f6773;  --color-text-soft: rgba(6, 9, 15, 0.60);  --color-text-chip: #4b5563;
+  --color-brand-light: #0369a1;  --color-brand-tint: rgba(56, 189, 248, 0.14);  --color-brand-border: rgba(2, 132, 199, 0.30);
+  --color-inverse: #06090f;  --color-on-inverse: #ffffff;
+  --status-success-text: #047857;  --status-success-surface: #d1fae5;
+  --status-warning-text: #b45309;  --status-warning-surface: #fef3c7;
+  --status-danger-text:  #b91c1c;  --status-danger-surface:  #fee2e2;
+  --status-neutral-text: #4b5563;  --status-neutral-surface: #e5e7eb;
+  --gradient-card: linear-gradient(90deg, rgba(56, 189, 248, 0.08), rgba(255, 255, 255, 0));
+  --shadow-float: 0 25px 50px -12px rgba(6, 9, 15, 0.18);
+}
