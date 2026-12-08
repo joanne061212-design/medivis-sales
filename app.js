@@ -60,6 +60,7 @@ function aggregate(data) {
   for (const r of rowsOf(data.tblFunnel)) {
     if (!r['국가']) continue;
     const c = get(r['국가']); const amt = num(r['예상 금액(USD)']); const p = num(r['확률']);
+    if (r['단계'] === 'Lose') continue;  // Lose는 Funnel 합계에서 뺀다
     c.funnelAll += amt; if (p >= 0.8) c.funnel += amt; c.funnelRows.push(r);
   }
   return by;
@@ -361,7 +362,7 @@ function renderPanel() {
         <div class="cell"><span class="k">연체</span><span class="v${c.overdue ? ' bad' : ''}">${usd(c.overdue)}</span></div>
       </div>
       <section class="sec"><h3>선적 전 PO (선적 예정일 순)</h3>${itemsPO(po)}</section>
-      <section class="sec"><h3>Funnel</h3>${c.funnelRows.length ? '<ul class="items">' + c.funnelRows.map(r => `<li><span class="t">${esc(r['대리점'])} · ${esc(r['품목'])}</span><span class="a">${usd(num(r['예상 금액(USD)']))}</span><span class="d">확률 ${Math.round(num(r['확률']) * 100)}% · 예상 PO ${ymd(serialToDate(r['예상 PO 월'])).slice(0, 7) || '미정'}${r['단계'] ? ' · ' + esc(r['단계']) : ''}</span></li>`).join('') + '</ul>' : '<p class="empty">없음</p>'}</section>
+      <section class="sec"><h3>Funnel</h3>${c.funnelRows.length ? '<ul class="items">' + c.funnelRows.map(r => `<li><span class="t">${esc(r['대리점'])} · ${esc(r['품목'])}${r['확인'] ? `<span class="pill ${String(r['확인']).startsWith('⚠') ? 'late' : 'soon'}">${esc(String(r['확인']).replace(/^⚠\s*/, ''))}</span>` : ''}</span><span class="a">${usd(num(r['예상 금액(USD)']))}</span><span class="d">확률 ${Math.round(num(r['확률']) * 100)}% · 예상 PO ${ymd(serialToDate(r['예상 PO 월'])).slice(0, 7) || '미정'}${r['단계'] ? ' · ' + esc(r['단계']) : ''}</span></li>`).join('') + '</ul>' : '<p class="empty">없음</p>'}</section>
       <section class="sec"><h3>채권</h3>${c.arRows.length ? '<ul class="items">' + c.arRows.map(r => `<li><span class="t">${esc(r['PO 번호'])}${r['대리점'] ? ' · ' + esc(r['대리점']) : ''}${num(r['연체 일수']) > 0 ? `<span class="pill late">${num(r['연체 일수'])}일 연체</span>` : ''}</span><span class="a">${usd(num(r['잔액(USD)']))}</span><span class="d">${esc(r['품목'])} · 입금 기한 ${ymd(serialToDate(r['입금 기한'])) || '미정'}</span></li>`).join('') + '</ul>' : '<p class="empty">없음</p>'}</section>`;
     return;
   }
