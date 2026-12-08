@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>MEDIVIS 영업 현황 · 3D 지구본</title>
+<title>MEDIVIS 영업 현황 · 지구본·지도</title>
 <link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="app.css">
 </head>
@@ -28,10 +28,14 @@
 
 <main class="stage">
   <div id="globe" class="globe" role="img" aria-label="국가별 영업 금액을 표시한 3D 지구본. 아래 국가 목록에서 같은 내용을 볼 수 있습니다."></div>
+  <div class="viewsw" role="group" aria-label="보기 방식">
+    <button type="button" class="chip" data-view="3d" aria-pressed="true">3D 지구본</button>
+    <button type="button" class="chip" data-view="2d" aria-pressed="false">2D 지도</button>
+  </div>
   <div id="labels" class="labels" aria-hidden="true"></div>
   <div id="tip" class="tip" role="tooltip" hidden></div>
   <div class="legend" id="legend" aria-hidden="true"></div>
-  <p class="hint" aria-hidden="true">끌어서 돌리기 · 휠로 확대 · 나라를 누르면 상세</p>
+  <p class="hint" id="hint" aria-hidden="true">끌어서 돌리기 · 휠로 확대 · 나라를 누르면 상세</p>
   <aside id="panel" class="panel" tabindex="-1" aria-live="polite"></aside>
 </main>
 
@@ -44,11 +48,11 @@
   </div>
 </div>
 
-<script src="config.js?v=6"></script>
+<script src="config.js?v=8"></script>
 <script src="data/world.js"></script>
 <script src="data/countries.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

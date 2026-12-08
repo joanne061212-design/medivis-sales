@@ -140,8 +140,11 @@ const Graph = {
 function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('스크립트를 불러오지 못했습니다: ' + src)); document.head.appendChild(s); }); }
 function showGate(msg) { $('#gate').hidden = false; $('#gate-err').textContent = msg || ''; }
 
-/* ---------- 지구본 ---------- */
+/* ---------- 지구본 (3D) + 평면 지도 (2D) ---------- */
 const G = {};
+const MAP_W = 4, MAP_H = 2;  // 2D 지도: 경도 -180~180 → x -2~2, 위도 -90~90 → y -1~1
+const toFlat = (lon, lat, z = 0) => new THREE.Vector3(lon / 180 * MAP_W / 2, lat / 90 * MAP_H / 2, z);
+G.mode = (() => { try { return localStorage.getItem('globe.view') === '2d' ? '2d' : '3d'; } catch (e) { return '3d'; } })();
 const toVec = (lon, lat, r = 1) => {
   const phi = (lon + 180) / 180 * Math.PI, th = (90 - lat) / 180 * Math.PI;
   return new THREE.Vector3(-Math.cos(phi) * Math.sin(th) * r, Math.cos(th) * r, Math.sin(phi) * Math.sin(th) * r);
@@ -193,6 +196,8 @@ function drawTexture() {
 function buildBars() {
   for (const m of G.bars) { G.scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
   G.bars = [];
+  for (const m of G.bars2) { G.scene2.remove(m); for (const o of [m, ...m.children]) { o.geometry.dispose(); o.material.dispose(); } }
+  G.bars2 = [];
   let max = 0; const list = [];
   if (!state.agg) return;
   for (const c of state.agg.values()) { const info = COUNTRY.get(c.name); if (!info || !inRegion(c)) continue; const v = metricOf(c); if (v > 0) { list.push([c, info, v]); max = Math.max(max, v); } else if (flagged(c)) list.push([c, info, 0]); }
@@ -206,6 +211,17 @@ function buildBars() {
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pos.clone().normalize());
     m.userData = { country: c.name, top: toVec(info.lon, info.lat, 1.001 + h) };
     G.scene.add(m); G.bars.push(m);
+  }
+  // 2D: 금액에 비례하는 원 (작은 원이 위에 오도록)
+  for (const [c, info, v] of list.sort((a, b) => b[2] - a[2])) {
+    const r = v > 0 ? 0.014 + 0.075 * Math.sqrt(v / max) : 0.014;
+    const bad = flagged(c), sel = c.name === state.selected;
+    const m = new THREE.Mesh(new THREE.CircleGeometry(r, 40), new THREE.MeshBasicMaterial({ color: bad ? 0xf87171 : 0x7dd3fc, transparent: true, opacity: sel ? 0.9 : 0.72, depthTest: false }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(r * (sel ? 0.84 : 0.94), r, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: sel ? 0.95 : 0.45, depthTest: false }));
+    m.add(ring); m.position.copy(toFlat(info.lon, info.lat, 0.01));
+    m.renderOrder = 10 + G.bars2.length; ring.renderOrder = m.renderOrder;
+    m.userData = { country: c.name, r };
+    G.scene2.add(m); G.bars2.push(m);
   }
 }
 
@@ -231,6 +247,17 @@ function initGlobe() {
   });
   G.scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.12, 64, 48), glow));
   G.bars = []; G.ray = new THREE.Raycaster(); G.mouse = new THREE.Vector2();
+  // 2D 지도: 같은 지도 그림(텍스처)을 평면에 붙이고 정사영 카메라로 본다
+  G.scene2 = new THREE.Scene(); G.bars2 = [];
+  G.flat = new THREE.Mesh(new THREE.PlaneGeometry(MAP_W, MAP_H), new THREE.MeshBasicMaterial({ map: G.tex }));
+  G.scene2.add(G.flat);
+  G.cam2 = new THREE.OrthographicCamera(-2, 2, 1, -1, 0.1, 10); G.cam2.position.set(0, 0, 5);
+  G.ctl2 = new THREE.OrbitControls(G.cam2, G.renderer.domElement);
+  Object.assign(G.ctl2, { enableRotate: false, enableDamping: true, dampingFactor: 0.12, screenSpacePanning: true, minZoom: 1, maxZoom: 6, zoomSpeed: 0.9 });
+  G.ctl2.mouseButtons = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+  G.ctl2.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_PAN };
+  G.ctl2.addEventListener('start', () => { G.fly2 = null; });
+  setView(G.mode, true);
   const ro = new ResizeObserver(resize); ro.observe(host); resize();
 
   let down = null;
@@ -244,13 +271,37 @@ function resize() {
   const host = $('#globe'); const w = host.clientWidth, h = host.clientHeight;
   if (!w || !h) return;
   G.renderer.setSize(w, h, false); G.cam.aspect = w / h; G.cam.updateProjectionMatrix();
+  const a = w / h; let hw, hh;
+  if (a > MAP_W / MAP_H) { hh = MAP_H / 2; hw = hh * a; } else { hw = MAP_W / 2; hh = hw / a; }
+  Object.assign(G.cam2, { left: -hw, right: hw, top: hh, bottom: -hh }); G.cam2.updateProjectionMatrix();
+  G.half = [hw, hh];
+}
+function clamp2() {  // 지도 밖으로 너무 끌려가지 않게
+  const z = G.cam2.zoom, t = G.ctl2.target;
+  const mx = Math.max(0, MAP_W / 2 - G.half[0] / z), my = Math.max(0, MAP_H / 2 - G.half[1] / z);
+  const dx = Math.min(mx, Math.max(-mx, t.x)) - t.x, dy = Math.min(my, Math.max(-my, t.y)) - t.y;
+  if (dx || dy) { t.x += dx; t.y += dy; G.cam2.position.x += dx; G.cam2.position.y += dy; }
+}
+function setView(mode, init) {
+  G.mode = mode === '2d' ? '2d' : '3d';
+  try { localStorage.setItem('globe.view', G.mode); } catch (e) { /* 저장 못 해도 됨 */ }
+  if (G.ctl) { G.ctl.enabled = G.mode === '3d'; G.ctl2.enabled = G.mode === '2d'; }
+  G.fly = null; G.fly2 = null;
+  for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', String(b.dataset.view === G.mode));
+  $('#hint').textContent = (G.mode === '2d' ? '끌어서 이동' : '끌어서 돌리기') + ' · 휠로 확대 · 나라를 누르면 상세';
+  $('#globe').setAttribute('aria-label', '국가별 영업 금액을 표시한 ' + (G.mode === '2d' ? '2D 세계 지도' : '3D 지구본') + '. 아래 국가 목록에서 같은 내용을 볼 수 있습니다.');
+  if (!init && state.agg) {  // 바꾼 화면도 지금 보던 나라·권역으로
+    const i = state.selected && COUNTRY.get(state.selected), v = REGION_VIEW[state.region];
+    if (i) flyTo(i.lon, i.lat); else if (v) flyTo(v[0], v[1], 2.6); else flyTo(-40, 15, 3.1);
+  }
 }
 function pick(e) {
   const r = G.renderer.domElement.getBoundingClientRect();
   G.mouse.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
-  G.ray.setFromCamera(G.mouse, G.cam);
-  const hb = G.ray.intersectObjects(G.bars)[0]; if (hb) return hb.object.userData.country;
-  const he = G.ray.intersectObject(G.earth)[0];
+  const flat = G.mode === '2d';
+  G.ray.setFromCamera(G.mouse, flat ? G.cam2 : G.cam);
+  const hb = G.ray.intersectObjects(flat ? G.bars2 : G.bars)[0]; if (hb) return hb.object.userData.country;
+  const he = G.ray.intersectObject(flat ? G.flat : G.earth)[0];
   if (!he) return null;
   const lon = he.uv.x * 360 - 180, lat = he.uv.y * 180 - 90;
   const n = countryAt(lon, lat);
@@ -270,6 +321,17 @@ function showTip(name, e) {
   tip.style.left = (e.clientX - r.left + 14) + 'px'; tip.style.top = (e.clientY - r.top + 14) + 'px'; tip.hidden = false;
 }
 function flyTo(lon, lat, dist) {
+  if (G.mode === '2d') {
+    // dist ≥ 3.05 = 세계 전체, 2.6 = 권역, 3.0 = 처음 화면(움직이지 않음), 없음 = 나라 선택
+    if (dist === 3.0) return;
+    const whole = dist >= 3.05;
+    const zoom = whole ? 1 : dist ? 2.2 : Math.max(G.cam2.zoom, 2.5);
+    const to = whole ? new THREE.Vector3(0, 0, 0) : toFlat(lon, lat);
+    const from = G.ctl2.target.clone();
+    if (REDUCED) { G.cam2.zoom = zoom; G.cam2.updateProjectionMatrix(); G.ctl2.target.set(to.x, to.y, 0); G.cam2.position.set(to.x, to.y, 5); return; }
+    G.fly2 = { from, to, z0: G.cam2.zoom, z1: zoom, t0: performance.now(), dur: 700 };
+    return;
+  }
   const from = G.cam.position.clone(); const d = dist || Math.min(Math.max(from.length(), 2.2), 3.2);
   const to = toVec(lon, lat, d);
   if (REDUCED) { G.cam.position.copy(to); return; }
@@ -285,16 +347,42 @@ function loop(now) {
     G.cam.position.copy(a.applyQuaternion(qi).multiplyScalar(len));
     if (k >= 1) G.fly = null;
   }
-  G.ctl.update();
-  G.renderer.render(G.scene, G.cam);
+  if (G.mode === '2d') {
+    if (G.fly2) {
+      const k = Math.min(1, (now - G.fly2.t0) / G.fly2.dur); const e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      const x = G.fly2.from.x + (G.fly2.to.x - G.fly2.from.x) * e, y = G.fly2.from.y + (G.fly2.to.y - G.fly2.from.y) * e;
+      G.ctl2.target.set(x, y, 0); G.cam2.position.set(x, y, 5);
+      G.cam2.zoom = G.fly2.z0 + (G.fly2.z1 - G.fly2.z0) * e; G.cam2.updateProjectionMatrix();
+      if (k >= 1) G.fly2 = null;
+    }
+    G.ctl2.update(); clamp2();
+    const s = 1 / Math.sqrt(G.cam2.zoom); for (const m of G.bars2) m.scale.setScalar(s);  // 확대해도 원이 너무 커지지 않게
+    G.renderer.render(G.scene2, G.cam2);
+  } else {
+    G.ctl.update();
+    G.renderer.render(G.scene, G.cam);
+  }
   placeLabels();
   requestAnimationFrame(loop);
 }
 function placeLabels() {
   const box = $('#labels'); const w = G.renderer.domElement.clientWidth, h = G.renderer.domElement.clientHeight;
-  const camDir = G.cam.position.clone().normalize(); const placed = [];
+  const camDir = G.cam.position.clone().normalize(); const placed = []; const flat = G.mode === '2d';
   for (const el of box.children) {
     const c = state.agg.get(el.dataset.c); const info = COUNTRY.get(el.dataset.c);
+    if (flat) {
+      const mk = G.bars2.find(b => b.userData.country === el.dataset.c);
+      const p = toFlat(info.lon, info.lat).add(new THREE.Vector3(mk ? mk.userData.r * mk.scale.x : 0, 0, 0)).project(G.cam2);
+      const x = (p.x + 1) / 2 * w, y = (1 - p.y) / 2 * h;
+      const bw = el.offsetWidth || 80, bh = el.offsetHeight || 30;
+      const r = [x + 4, y - bh / 2, x + 4 + bw, y + bh / 2];
+      let show = x > -bw && x < w && y > 0 && y < h;
+      if (show && el.dataset.c !== state.selected) for (const q of placed) if (!(r[2] < q[0] || r[0] > q[2] || r[3] < q[1] || r[1] > q[3])) { show = false; break; }
+      if (show) placed.push(r);
+      el.style.opacity = show ? 1 : 0;
+      el.style.transform = `translate(${x + 4}px, ${y}px) translateY(-50%)`;
+      continue;
+    }
     const base = toVec(info.lon, info.lat, 1); const facing = base.clone().normalize().dot(camDir);
     const bar = G.bars.find(b => b.userData.country === el.dataset.c);
     const p = (bar ? bar.userData.top : base).clone().project(G.cam);
@@ -391,6 +479,7 @@ function flyToTop() {
 
 /* ---------- 이벤트 ---------- */
 document.addEventListener('click', e => {
+  const vw = e.target.closest('[data-view]'); if (vw) { if (vw.dataset.view !== G.mode) setView(vw.dataset.view); return; }
   const k = e.target.closest('[data-m]'); if (k) { state.metric = k.dataset.m; renderAll(); if (!state.selected) flyToTop(); return; }
   const r = e.target.closest('[data-r]'); if (r) {
     state.region = r.dataset.r; state.selected = null; renderAll();
