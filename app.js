@@ -441,7 +441,7 @@ function itemsPO(rows) {
     return `<li><span class="t">${esc(r['대리점'])} · ${esc(r['품목'])} ×${esc(r['수량'])}${tag}</span><span class="a">${usd(num(r['금액(USD)']))}</span><span class="d">${esc(r['국내 PO No.'] ?? r['PO 번호'] ?? '')} · 선적 예정 ${ymd(serialToDate(r['선적 예정일'])) || '미정'}${r['담당'] ? ' · ' + esc(r['담당']) : ''}</span></li>`;
   }).join('') + '</ul>';
 }
-/* 인구·1인당 GDP (data/stats.js, World Bank) */
+/* 인구·1인당 GDP (data/stats.js, World Bank · 대만은 IMF) */
 function peopleKo(n) {
   if (n >= 1e8) return (n / 1e8).toFixed(n >= 1e9 ? 1 : 2).replace(/\.?0+$/, '') + '억 명';
   if (n >= 1e4) return Math.round(n / 1e4).toLocaleString('ko-KR') + '만 명';
@@ -450,10 +450,10 @@ function peopleKo(n) {
 function statsLine(name) {
   const st = (window.COUNTRY_STATS || {})[name];
   if (!st) return '<p class="stats">인구·1인당 GDP: World Bank 자료 없음</p>';
-  const [pop, py, gdp, gy] = st;
+  const [pop, py, gdp, gy, src] = st;
   return `<dl class="stats"><div><dt>인구</dt><dd>${pop ? peopleKo(pop) + ` <span class="yr">${py}</span>` : '자료 없음'}</dd></div>` +
     `<div><dt>1인당 GDP</dt><dd>${gdp ? usd(gdp) + ` <span class="yr">${gy}</span>` : '자료 없음'}</dd></div>` +
-    `<p class="src">출처 World Bank</p></dl>`;
+    `<p class="src">출처 ${esc(src || 'World Bank')}</p></dl>`;
 }
 function renderPanel() {
   const p = $('#panel'); const m = METRICS.find(x => x.id === state.metric);
