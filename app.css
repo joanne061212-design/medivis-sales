@@ -75,6 +75,13 @@ button{font:inherit}
 .rank .meter i{display:block;height:100%;background:var(--color-brand);border-radius:inherit}
 .rank .flag{color:var(--status-danger-text);font-size:var(--text-caption);font-weight:var(--weight-semibold)}
 .empty{color:var(--color-text-tertiary);font-size:var(--text-caption);padding:var(--space-3) 0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-1) var(--space-4);margin:calc(-1 * var(--space-2)) 0 var(--space-4);padding:0;font-size:var(--text-caption);color:var(--color-text-tertiary)}
+.stats div{display:flex;align-items:baseline;gap:var(--space-2);margin:0}
+.stats dt{color:var(--color-text-tertiary)}
+.stats dd{margin:0;color:var(--color-text);font-weight:var(--weight-semibold);font-variant-numeric:tabular-nums}
+.stats .yr{font-weight:400;color:var(--color-text-tertiary);font-size:11px}
+.stats .src{grid-column:1/-1;margin:0;font-size:11px}
+p.stats{display:block}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2);margin-bottom:var(--space-6)}
 .cell{background:var(--color-surface-elevated);border-radius:var(--radius-md);padding:10px 12px}
 .cell .k{font-size:var(--text-caption);color:var(--color-text-tertiary)}

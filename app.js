@@ -441,13 +441,27 @@ function itemsPO(rows) {
     return `<li><span class="t">${esc(r['대리점'])} · ${esc(r['품목'])} ×${esc(r['수량'])}${tag}</span><span class="a">${usd(num(r['금액(USD)']))}</span><span class="d">${esc(r['국내 PO No.'] ?? r['PO 번호'] ?? '')} · 선적 예정 ${ymd(serialToDate(r['선적 예정일'])) || '미정'}${r['담당'] ? ' · ' + esc(r['담당']) : ''}</span></li>`;
   }).join('') + '</ul>';
 }
+/* 인구·1인당 GDP (data/stats.js, World Bank) */
+function peopleKo(n) {
+  if (n >= 1e8) return (n / 1e8).toFixed(n >= 1e9 ? 1 : 2).replace(/\.?0+$/, '') + '억 명';
+  if (n >= 1e4) return Math.round(n / 1e4).toLocaleString('ko-KR') + '만 명';
+  return n.toLocaleString('ko-KR') + '명';
+}
+function statsLine(name) {
+  const st = (window.COUNTRY_STATS || {})[name];
+  if (!st) return '<p class="stats">인구·1인당 GDP: World Bank 자료 없음</p>';
+  const [pop, py, gdp, gy] = st;
+  return `<dl class="stats"><div><dt>인구</dt><dd>${pop ? peopleKo(pop) + ` <span class="yr">${py}</span>` : '자료 없음'}</dd></div>` +
+    `<div><dt>1인당 GDP</dt><dd>${gdp ? usd(gdp) + ` <span class="yr">${gy}</span>` : '자료 없음'}</dd></div>` +
+    `<p class="src">출처 World Bank</p></dl>`;
+}
 function renderPanel() {
   const p = $('#panel'); const m = METRICS.find(x => x.id === state.metric);
   if (state.selected) {
     const c = state.agg.get(state.selected) || { name: state.selected, region: (COUNTRY.get(state.selected) || {}).region || '', sales: 0, po: 0, ship: 0, funnel: 0, ar: 0, overdue: 0, late: 0, poRows: [], funnelRows: [], arRows: [] };
     const po = [...c.poRows].sort((a, b) => num(a['선적 예정일']) - num(b['선적 예정일']));
     p.innerHTML = `<button type="button" class="back" data-back>← 국가 목록</button>
-      <h2>${esc(c.name)}</h2><p class="sub">${esc(c.region)}</p>
+      <h2>${esc(c.name)}</h2><p class="sub">${esc(c.region)}</p>${statsLine(c.name)}
       <div class="grid2">
         <div class="cell"><span class="k">매출 (올해)</span><span class="v">${usd(c.sales)}</span></div>
         <div class="cell"><span class="k">PO (미선적)</span><span class="v">${usd(c.po)}</span></div>
