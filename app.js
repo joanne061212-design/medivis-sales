@@ -438,7 +438,7 @@ function itemsPO(rows) {
   if (!rows.length) return '<p class="empty">없음</p>';
   return '<ul class="items">' + rows.map(r => {
     const tag = r['구분'] === '선적 지연' ? '<span class="pill late">선적 지연</span>' : r['구분'] === '1달 내 선적' ? '<span class="pill soon">1달 내</span>' : '';
-    return `<li><span class="t">${esc(r['대리점'])} · ${esc(r['품목'])} ×${esc(r['수량'])}${tag}</span><span class="a">${usd(num(r['금액(USD)']))}</span><span class="d">${esc(r['PO 번호'])} · 선적 예정 ${ymd(serialToDate(r['선적 예정일'])) || '미정'}${r['담당'] ? ' · ' + esc(r['담당']) : ''}</span></li>`;
+    return `<li><span class="t">${esc(r['대리점'])} · ${esc(r['품목'])} ×${esc(r['수량'])}${tag}</span><span class="a">${usd(num(r['금액(USD)']))}</span><span class="d">${esc(r['국내 PO No.'] ?? r['PO 번호'] ?? '')} · 선적 예정 ${ymd(serialToDate(r['선적 예정일'])) || '미정'}${r['담당'] ? ' · ' + esc(r['담당']) : ''}</span></li>`;
   }).join('') + '</ul>';
 }
 function renderPanel() {
@@ -458,7 +458,7 @@ function renderPanel() {
       </div>
       <section class="sec"><h3>선적 전 PO (선적 예정일 순)</h3>${itemsPO(po)}</section>
       <section class="sec"><h3>Funnel</h3>${c.funnelRows.length ? '<ul class="items">' + c.funnelRows.map(r => `<li><span class="t">${esc(r['대리점'])} · ${esc(r['품목'])}${r['확인'] ? `<span class="pill ${String(r['확인']).startsWith('⚠') ? 'late' : 'soon'}">${esc(String(r['확인']).replace(/^⚠\s*/, ''))}</span>` : ''}</span><span class="a">${usd(num(r['예상 금액(USD)']))}</span><span class="d">확률 ${Math.round(num(r['확률']) * 100)}% · 예상 PO ${ymd(serialToDate(r['예상 PO 월'])).slice(0, 7) || '미정'}${r['단계'] ? ' · ' + esc(r['단계']) : ''}</span></li>`).join('') + '</ul>' : '<p class="empty">없음</p>'}</section>
-      <section class="sec"><h3>채권</h3>${c.arRows.length ? '<ul class="items">' + c.arRows.map(r => `<li><span class="t">${esc(r['PO 번호'])}${r['대리점'] ? ' · ' + esc(r['대리점']) : ''}${num(r['연체 일수']) > 0 ? `<span class="pill late">${num(r['연체 일수'])}일 연체</span>` : ''}</span><span class="a">${usd(num(r['잔액(USD)']))}</span><span class="d">${esc(r['품목'])} · 입금 기한 ${ymd(serialToDate(r['입금 기한'])) || '미정'}</span></li>`).join('') + '</ul>' : '<p class="empty">없음</p>'}</section>`;
+      <section class="sec"><h3>채권</h3>${c.arRows.length ? '<ul class="items">' + c.arRows.map(r => `<li><span class="t">${esc(r['국내 PO No.'] ?? r['PO 번호'] ?? '')}${r['대리점'] ? ' · ' + esc(r['대리점']) : ''}${num(r['연체 일수']) > 0 ? `<span class="pill late">${num(r['연체 일수'])}일 연체</span>` : ''}</span><span class="a">${usd(num(r['잔액(USD)']))}</span><span class="d">${esc(r['품목'])} · 입금 기한 ${ymd(serialToDate(r['입금 기한'])) || '미정'}</span></li>`).join('') + '</ul>' : '<p class="empty">없음</p>'}</section>`;
     return;
   }
   const list = [...state.agg.values()].filter(c => inRegion(c) && (metricOf(c) > 0 || flagged(c))).sort((a, b) => metricOf(b) - metricOf(a));
