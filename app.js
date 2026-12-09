@@ -30,10 +30,15 @@ const METRICS = [
 const state = { metric: 'po', region: '전체', selected: null, data: null, agg: null, updated: null };
 
 /* ---------- 데이터 읽기 ---------- */
+/* 머리글은 공백·줄바꿈을 빼고 맞춘다: 엑셀에서 "금액(USD)"를 "금액⏎(USD)"처럼 두 줄로 써도, "PO No."를 "PO No"로 써도 같은 칸으로 읽는다. */
+const COLS = ['PO 번호', '구분', '국가', '국내 PO No.', '금액(USD)', '단계', '담당', '대리점', '상태', '선적 예정일', '수량', '실선적일', '연체 일수', '예상 PO 월', '예상 금액(USD)', '입금 기한', '잔액(USD)', '품목', '확률', '확인'];
+const colKey = k => String(k ?? '').replace(/[\s.]/g, '').toLowerCase();
+const CANON = new Map(COLS.map(c => [colKey(c), c]));
 function rowsOf(tab) {
   if (!tab || !tab.length) return [];
   const [h, ...r] = tab;
-  return r.map(a => Object.fromEntries(h.map((k, i) => [k, a[i]]))).filter(o => o['국가'] || o['대리점']);
+  const names = h.map(k => CANON.get(colKey(k)) || String(k));
+  return r.map(a => Object.fromEntries(names.map((k, i) => [k, a[i]]))).filter(o => o['국가'] || o['대리점']);
 }
 function aggregate(data) {
   const now = new Date(); const year = now.getFullYear();
